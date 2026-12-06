@@ -38,6 +38,7 @@ jobs:
           cp cv.html _site/cv.html
           cp style.css _site/style.css
           cp script.js _site/script.js
+          cp robots.txt _site/robots.txt
           cp CV_Tamburini_Christofer.pdf _site/CV_Tamburini_Christofer.pdf
           cp -R public/. _site/public/
 

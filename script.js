@@ -73,45 +73,96 @@ const sectionObserver = new IntersectionObserver((entries) => {
 
 sections.forEach((section) => sectionObserver.observe(section));
 
-// Navbar shrink on scroll
+// Keep navbar height fixed on scroll; toggle subtle scrolled class on desktop
 const nav = document.querySelector('.nav');
+const backToTopBtn = document.getElementById('back-to-top');
+
 window.addEventListener('scroll', () => {
+  const currentScroll = window.scrollY;
+
+  if (backToTopBtn) {
+    backToTopBtn.classList.toggle('visible', currentScroll > 320);
+  }
+
   if (!nav) {
     return;
   }
 
-  const currentScroll = window.scrollY;
-  if (currentScroll > 60) {
-    nav.style.padding = '0.7rem 0';
-    nav.style.background = 'rgba(15, 12, 29, 0.9)';
-  } else {
-    nav.style.padding = '1rem 0';
-    nav.style.background = 'rgba(15, 12, 29, 0.75)';
-  }
+  nav.classList.toggle('nav--scrolled', window.innerWidth > 640 && currentScroll > 60);
 });
+
+if (backToTopBtn) {
+  backToTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
 
 // Start animations after DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
   setTimeout(typeWriter, 400);
 
   const feedbackForm = document.getElementById('feedback-form');
+  const feedbackStatus = document.getElementById('feedback-status');
+  const feedbackSubmit = document.getElementById('feedback-submit');
   if (!feedbackForm) {
     return;
   }
 
-  feedbackForm.addEventListener('submit', (event) => {
+  feedbackForm.addEventListener('submit', async (event) => {
     event.preventDefault();
 
-    const name = document.getElementById('feedback-name')?.value?.trim() || 'Anonimo';
-    const email = document.getElementById('feedback-email')?.value?.trim() || 'Non fornita';
+    const name = document.getElementById('feedback-name')?.value?.trim();
+    const email = document.getElementById('feedback-email')?.value?.trim();
     const message = document.getElementById('feedback-message')?.value?.trim();
 
-    if (!message) {
+    if (!name || !email || !message) {
       return;
     }
 
-    const subject = encodeURIComponent('Nuovo feedback dal CV vetrina');
-    const body = encodeURIComponent(`Nome: ${name}\nEmail: ${email}\n\nCommento:\n${message}`);
-    window.location.href = `mailto:christofer.tamburini92@gmail.com?subject=${subject}&body=${body}`;
+    if (feedbackSubmit) {
+      feedbackSubmit.disabled = true;
+    }
+    if (feedbackStatus) {
+      feedbackStatus.classList.remove('feedback-status--error');
+      feedbackStatus.textContent = 'Invio in corso...';
+    }
+
+    try {
+      const response = await fetch('https://formsubmit.co/ajax/christofer.tamburini92@gmail.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          message,
+          _replyto: email,
+          _subject: `Nuovo feedback dal CV vetrina da ${name}`,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      feedbackForm.reset();
+      if (feedbackStatus) {
+        feedbackStatus.textContent = 'Grazie! Il tuo messaggio è stato inviato.';
+      }
+    } catch {
+      if (feedbackStatus) {
+        feedbackStatus.classList.add('feedback-status--error');
+        feedbackStatus.textContent = 'Invio automatico non disponibile in locale: apro il client email.';
+      }
+      const subject = encodeURIComponent(`Nuovo feedback dal CV vetrina da ${name}`);
+      const body = encodeURIComponent(`Nome: ${name}\nEmail: ${email}\n\nCommento:\n${message}`);
+      window.location.href = `mailto:christofer.tamburini92@gmail.com?subject=${subject}&body=${body}`;
+    } finally {
+      if (feedbackSubmit) {
+        feedbackSubmit.disabled = false;
+      }
+    }
   });
 });

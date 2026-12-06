@@ -35,6 +35,15 @@ if (navToggle && navLinks) {
       navToggle.textContent = '☰';
     });
   });
+
+  // Close mobile menu with Escape key
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && navLinks.classList.contains('open')) {
+      navLinks.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+      navToggle.textContent = '☰';
+    }
+  });
 }
 
 // Scroll reveal
